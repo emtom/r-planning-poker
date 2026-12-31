@@ -8,6 +8,8 @@ All notable changes to this project are in this file. The format follows [Keep a
 
 - ADR 0009: host the app on Cloudflare Workers with Durable Objects.
 - Server adapter plan: protocol, room object, remote adapter, CI and deployment.
+- Server adapter plan: handoff guide, decisions with defaults, owner steps, step status, references.
+- Cloudflare setup tutorial: concepts, account, API token, GitHub secrets, first deployment, day-to-day use.
 
 ### Changed
 

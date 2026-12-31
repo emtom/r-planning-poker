@@ -65,7 +65,7 @@ Harder:
 - **Daily limits.** Over a Free plan limit, the API fails until 00:00 UTC. This is a hard stop with no bill.
 - **One participant for each browser.** The remote adapter keeps memberships in `localStorage`. To test a team, use several browsers or private windows.
 - **Host-specific configuration.** The repository gets `wrangler.jsonc`. This ends the "host-neutral build" rule of ADR 0007.
-- **No preview URLs.** Cloudflare does not make preview URLs for Workers that have Durable Objects. Pull requests get checks, not preview deployments.
+- **Previews.** Version URLs and preview URLs do not work for Workers that have Durable Objects. Worker Previews (open beta since 2026-09) can give each branch its own Durable Object namespace. The first version uses checks on pull requests and no previews.
 
 ## Alternatives considered
 

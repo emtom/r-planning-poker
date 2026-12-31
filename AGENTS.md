@@ -19,6 +19,8 @@ Requirements with IDs: [`docs/product/requirements.md`](docs/product/requirement
 
 Frontend only. The UI talks to the `RoomService` port. The local adapter stores rooms in `localStorage` and syncs tabs. A server adapter on Cloudflare Workers with Durable Objects is planned. See [ADR 0009](docs/architecture/decisions/0009-host-on-cloudflare-workers-with-durable-objects.md) and the [server adapter plan](docs/architecture/server-adapter-plan.md).
 
+Next work: the server adapter. Follow the plan step by step. It has the protocol, the decisions, the owner steps and a status column. Update that column after each step.
+
 ## Tech stack
 
 - **React 19** with the React Compiler. Do not hand-write memoization unless profiling proves it necessary.
@@ -27,6 +29,7 @@ Frontend only. The UI talks to the `RoomService` port. The local adapter stores 
 - **Vite** for dev and build.
 - **React Router** (`react-router`), client-side SPA only.
 - **pnpm** package manager.
+- **Cloudflare Workers with Durable Objects** for hosting, API and realtime (planned, [ADR 0009](docs/architecture/decisions/0009-host-on-cloudflare-workers-with-durable-objects.md)).
 
 ## Guidelines
 

@@ -1,10 +1,23 @@
 # Server adapter plan
 
-- Status: Planned
-- Decision: [ADR 0009](decisions/0009-host-on-cloudflare-workers-with-durable-objects.md)
+- Status: Ready for implementation (see [implementation steps](#implementation-steps) for progress)
+- Decision: [ADR 0009](decisions/0009-host-on-cloudflare-workers-with-durable-objects.md) (accepted)
 - Requirements: FR-05 (full), FR-70
+- Repository: <https://github.com/emtom/r-planning-poker>, branch `main`
 
 This plan describes how to build the server adapter on Cloudflare Workers with Durable Objects. It adds no product features. Presence and host handover stay out of scope ([open questions](../product/requirements.md#open-questions) 3 and 4).
+
+## How to work on this plan
+
+This section is for the agent or person who builds the adapter.
+
+1. Read [`AGENTS.md`](../../AGENTS.md), [ADR 0009](decisions/0009-host-on-cloudflare-workers-with-durable-objects.md), the [architecture overview](overview.md) and this plan.
+2. Read the code that this plan changes: `src/services/room-service.ts`, `src/services/local/`, `src/domain/`, `src/app/composition-root.ts`, `src/features/room/useRoomSession.ts` and `src/features/shared/error-messages.ts`.
+3. Do the [implementation steps](#implementation-steps) in order. Use one branch for each step (`feat/server-adapter-<step>`). After each step, set its status in the table to **Done**.
+4. Use the [decisions](#decisions) table. A value marked "Default" applies until the owner changes it.
+5. Cloudflare changes often. Before you write configuration, check the current docs in [references](#references). If a fact in this plan is wrong, follow the docs and write the change in [deviations](#deviations). If the change alters a decision of ADR 0009, write a new ADR.
+6. Do not add unit tests (see `AGENTS.md`). Use the [manual checks](#manual-checks).
+7. Do not create Cloudflare accounts, tokens or GitHub secrets. The owner does these steps (see [owner steps](#owner-steps)). In step 5, the owner does the first deployment by hand, as the [Cloudflare setup tutorial](../engineering/cloudflare-setup.md#25-do-the-first-deployment) says. If a step needs them, stop and ask.
 
 ## Runtime view
 
@@ -202,6 +215,7 @@ Connection rules:
 - Send `ping` every 30 seconds.
 - On a lost connection, reconnect with backoff: 1 s, 2 s, 4 s, up to 30 s, with jitter. Send `hello` again. The fresh snapshot replaces the old room.
 - On a lost connection, reject open requests with a new `RoomConnectionError` from the port. `getErrorMessage` in `src/features/shared/error-messages.ts` gets a message for it.
+- Report the connection status (`connecting`, `open`, `reconnecting`) to the UI through a small port addition. The local adapter always reports `open`.
 
 Composition root:
 
@@ -209,6 +223,19 @@ Composition root:
 - `VITE_ROOM_SERVICE=local` keeps today's local adapter and `sessionStorage`, for offline work.
 
 ## Configuration
+
+### Vite plugin version
+
+`@cloudflare/vite-plugin` has two major versions (checked 2026-12-31):
+
+| Version | Configuration file     | Deploy tool       | Status |
+| ------- | ---------------------- | ----------------- | ------ |
+| v1      | `wrangler.jsonc`       | `wrangler deploy` | Stable |
+| v2      | `cloudflare.config.ts` | `cf deploy`       | Beta   |
+
+Wrangler cannot deploy an app built with v2. This plan uses **v1**. If v2 is stable when you start, you can use it: run `cf migrate`, change the scripts and the deploy workflow, and write the change in [deviations](#deviations).
+
+### Worker configuration
 
 `wrangler.jsonc` (a sketch, check it against the current Wrangler docs):
 
@@ -234,8 +261,8 @@ Other changes:
 
 - **Dependencies (dev, exact versions, respect `minimumReleaseAge`):** `wrangler`, `@cloudflare/vite-plugin`. No router library: the Worker has two routes.
 - **`vite.config.ts`:** add the `cloudflare()` plugin.
-- **TypeScript:** add `tsconfig.worker.json` for `worker/` with the types from `wrangler types`. Add it to the references in `tsconfig.json`. Keep strict mode and `noUncheckedIndexedAccess`.
-- **ESLint:** add a block for `worker/` with Worker globals.
+- **TypeScript:** add `tsconfig.worker.json` for `worker/` with the types from `wrangler types`. It must include `src/domain` and `src/protocol` and map the `@/*` alias. Add it to the references in `tsconfig.json`. Keep strict mode and `noUncheckedIndexedAccess`. The browser config must not see the Worker types.
+- **ESLint:** add a block for `worker/` with Worker globals. Make the type-aware rules find `tsconfig.worker.json`.
 - **Scripts:** `"cf-typegen": "wrangler types"` and `"deploy": "pnpm run build && wrangler deploy"`. `vite preview` then runs the build in `workerd`.
 - **`.gitignore`:** add `.wrangler/` and `.dev.vars`.
 
@@ -248,26 +275,38 @@ Other changes:
 
 - Repository secrets: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`.
 - Pin each action to a commit SHA.
-- Cloudflare does not make preview URLs for Workers with Durable Objects. Use `pnpm dev` to try a branch.
+- Version URLs and preview URLs (`wrangler versions upload`) do not work for Workers with Durable Objects.
+- **Worker Previews** (`wrangler preview`, open beta since 2026-09) gives each branch its own Durable Object namespace and URL. The Free plan allows 100 previews for each Worker. This is optional and not part of the first version (see [decisions](#decisions)).
+- To try a branch without previews, use `pnpm dev`.
 
-Steps the owner does by hand:
+### Owner steps
 
-1. Create a Cloudflare account and pick the `workers.dev` subdomain.
-2. Create the API token and copy the account ID.
-3. Push the repository to GitHub and add the two secrets.
+The owner does these steps by hand. An agent must not do them. The [Cloudflare setup tutorial](../engineering/cloudflare-setup.md) explains each step.
+
+| Step                                                                                    | Status   |
+| --------------------------------------------------------------------------------------- | -------- |
+| Create the GitHub repository and push `main`                                            | Done     |
+| Create a Cloudflare account (Free plan, no card) and pick the `workers.dev` subdomain   | Not done |
+| Create an API token with the template "Edit Cloudflare Workers". Copy the account ID.   | Not done |
+| Add the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets on GitHub | Not done |
+| Run `wrangler login` on the development machine before the first manual deploy          | Not done |
+
+Steps 1 to 4 of the implementation do not need any of these. Step 5 needs all of them.
 
 ## Implementation steps
 
-Each step ends with `pnpm run check` and `pnpm run build`.
+Each step ends with `pnpm run check` and `pnpm run build`. Update the documents of each step in the same change (requirements status, `CHANGELOG.md`, overview). Step 6 is the final check of all documents.
 
-| Step | Work                                                                                                                      | Done when                                                                         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 1    | Tooling: dependencies, `wrangler.jsonc`, Vite plugin, TypeScript, ESLint, scripts. A `GET /api/health` route.             | `pnpm dev` serves the SPA and `/api/health`. A reload on `/room/x` loads the SPA. |
-| 2    | Shared code: `parseRoom`, `RoomView` and `viewRoomFor`, `src/protocol`. Port changes (`RoomView`, `RoomConnectionError`). | The local adapter works as before.                                                |
-| 3    | Worker entry and `RoomObject`: storage, create, hello, join, command, broadcast, alarm.                                   | The socket answers as the protocol says (try it from the browser console).        |
-| 4    | Remote adapter, token store, composition root switch.                                                                     | Two browsers on `pnpm dev` see the same room live.                                |
-| 5    | Deployment: first `wrangler login` and `pnpm run deploy` by hand, then the two workflows.                                 | The `workers.dev` URL works on two devices. A push to `main` deploys.             |
-| 6    | Documents: see below.                                                                                                     | The documents describe the built system.                                          |
+| Step | Work                                                                                                                                                           | Done when                                                                         | Status      |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
+| 1    | Tooling: dependencies, `wrangler.jsonc`, Vite plugin, TypeScript, ESLint, scripts. A `GET /api/health` route.                                                  | `pnpm dev` serves the SPA and `/api/health`. A reload on `/room/x` loads the SPA. | Not started |
+| 2    | Shared code: `parseRoom`, `RoomView` and `viewRoomFor`, `room-full` rule, `src/protocol`. Port changes (`RoomView`, `RoomConnectionError`, connection status). | The local adapter works as before.                                                | Not started |
+| 3    | Worker entry and `RoomObject`: storage, create, hello, join, command, broadcast, alarm.                                                                        | The socket answers as the protocol says (try it from the browser console).        | Not started |
+| 4    | Remote adapter, token store, composition root switch, "Reconnecting…" status.                                                                                  | Two browsers on `pnpm dev` see the same room live.                                | Not started |
+| 5    | Deployment: first `wrangler login` and `pnpm run deploy` by hand, then the two workflows. Needs the owner steps.                                               | The `workers.dev` URL works on two devices. A push to `main` deploys.             | Not started |
+| 6    | Documents: see below.                                                                                                                                          | The documents describe the built system.                                          | Not started |
+
+Local testing with the remote adapter: memberships are in `localStorage`, so all tabs of one browser are the same participant. Use a second browser or a private window for each extra participant.
 
 ## Manual checks
 
@@ -294,12 +333,38 @@ The project has no unit tests yet. Check these by hand on the deployed app:
 - `CHANGELOG.md`.
 - A new ADR for each decision that differs from this plan.
 
-## Unresolved questions
+## Decisions
 
-1. **Retention.** Delete a room 30 days after its last change (proposal in open question 2)?
-2. **Room size.** Limit a room to 30 participants (proposal in open question 5)? The server enforces it.
-3. **Connection status.** Show a short "Reconnecting…" message when the socket is down? It needs a small UI part and a port addition.
-4. **Local adapter.** Keep it behind `VITE_ROOM_SERVICE=local`, or remove it?
-5. **Worker name.** Is `planning-poker` the name for the URL `planning-poker.<subdomain>.workers.dev`?
-6. **Repository visibility.** Public or private on GitHub? Private repositories have a monthly limit of free Actions minutes.
-7. **Staging.** Add a separate `staging` Worker, or is local development enough?
+"Decided" values come from the owner. "Default" values apply until the owner changes them. If the owner changes a value, update this table and the code in the same change.
+
+| #   | Question                   | Value                                                                                                                                           | Status  |
+| --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1   | Host and transport         | Cloudflare Workers, Durable Objects, WebSocket with hibernation ([ADR 0009](decisions/0009-host-on-cloudflare-workers-with-durable-objects.md)) | Decided |
+| 2   | Repository                 | One GitHub repository, `emtom/r-planning-poker`, deployed by GitHub Actions                                                                     | Decided |
+| 3   | Retention                  | Delete a room 30 days after its last change (proposal in requirements open question 2). Keep the period in one constant.                        | Default |
+| 4   | Room size                  | 30 participants at most (proposal in open question 5). The server refuses a `join` over the limit with a new `room-full` violation.             | Default |
+| 5   | Connection status          | Show a short "Reconnecting…" status in the room while the socket is down. Use a polite live region.                                             | Default |
+| 6   | Local adapter              | Keep it, behind `VITE_ROOM_SERVICE=local`, for offline work.                                                                                    | Default |
+| 7   | Worker name                | `planning-poker`. The URL is `planning-poker.<subdomain>.workers.dev`.                                                                          | Default |
+| 8   | Staging and previews       | None in the first version. Add Worker Previews later if necessary.                                                                              | Default |
+| 9   | Presence and host handover | Out of scope (open questions 3 and 4)                                                                                                           | Decided |
+
+## Deviations
+
+Write here each place where the built system differs from this plan, with the reason. Leave the list empty if there are none.
+
+- None yet.
+
+## References
+
+Official Cloudflare documentation. Check these before you write configuration.
+
+- [Durable Objects](https://developers.cloudflare.com/durable-objects/)
+- [Use WebSockets (hibernation)](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
+- [WebSocket hibernation server example](https://developers.cloudflare.com/durable-objects/examples/websocket-hibernation-server/)
+- [Durable Object state (`ctx`)](https://developers.cloudflare.com/durable-objects/api/state/)
+- [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) and [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+- [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/) and [v2 beta](https://developers.cloudflare.com/workers/vite-plugin/v2-beta/)
+- [Single-page application routing](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
+- [Preview URLs](https://developers.cloudflare.com/workers/versions-and-deployments/preview-urls/) and [Worker Previews](https://developers.cloudflare.com/workers/previews/)
+- [GitHub Actions for Workers](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)

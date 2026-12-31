@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+ * Theme switching is driven by a `dark` class on the <html> element
+ * (managed by ThemeProvider). This override makes the `dark:` variant
+ * respond to that class instead of only `prefers-color-scheme`.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens.
+ * Defaults are the light theme; `.dark` overrides them.
+ * Mapped into Tailwind via `@theme inline` so utilities such as
+ * `bg-surface` / `text-foreground` react to the active theme.
+ */
+:root {
+  --background: #f6f5fc;
+  --background-tint: #efeafc;
+  --surface: #ffffff;
+  --surface-muted: #f1eff9;
+  --border: #e6e3f1;
+  --foreground: #1c1a2b;
+  --muted-foreground: #6a6680;
+
+  --primary: #6c5ce7;
+  --primary-hover: #5b4bd6;
+  --primary-foreground: #ffffff;
+
+  --accent: #d6336c;
+  --accent-foreground: #ffffff;
+
+  --danger: #d92d3f;
+
+  --ring: #6c5ce7;
+
+  --radius: 1rem;
+}
+
+.dark {
+  --background: #131220;
+  --background-tint: #1d1934;
+  --surface: #1b1a2b;
+  --surface-muted: #232136;
+  --border: #312e47;
+  --foreground: #edebf7;
+  --muted-foreground: #9b97b5;
+
+  --primary: #8b7cf0;
+  --primary-hover: #9c8ff4;
+  --primary-foreground: #131220;
+
+  --accent: #ff8fb0;
+  --accent-foreground: #131220;
+
+  --danger: #ff6b7a;
+
+  --ring: #a99ff7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-danger: var(--danger);
+
+  --color-ring: var(--ring);
+
+  /*
+   * Concentric radius scale (à la Apple's nested-corner alignment):
+   * a control sitting inside a tile shares the tile's corner *center* when
+   * tile_radius = control_radius + tile_padding.
+   * With control = 1rem and the standard tile padding of 1.5rem (p-6),
+   * the tile lands at 2.5rem — so buttons/inputs no longer look rounder
+   * than the tile that holds them.
+   */
+  --radius-control: var(--radius);
+  --radius-tile: calc(var(--radius) + 1.5rem);
+
+  --font-sans:
+    "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Soft, happy ambient glow built from the theme tokens. */
+    background-image:
+      radial-gradient(
+        60rem 60rem at 12% -8%,
+        color-mix(in oklab, var(--primary) 22%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        48rem 48rem at 100% 0%,
+        color-mix(in oklab, var(--accent) 18%, transparent),
+        transparent 55%
+      );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind v4 Preflight no longer sets this; restore the expected affordance. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Set up
 
-Requirements: Node.js 20.19 or later (see [`.nvmrc`](../../.nvmrc)) and pnpm 10 (see `packageManager` in [`package.json`](../../package.json)).
+Requirements: Node.js 22.19 or later, because Wrangler needs it (see [`.nvmrc`](../../.nvmrc)) and pnpm 10 (see `packageManager` in [`package.json`](../../package.json)).
 
 ```sh
 pnpm install

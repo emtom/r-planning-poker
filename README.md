@@ -16,7 +16,7 @@ A lightweight planning poker app for remote teams. Create a room, share the link
 
 ## Quick start
 
-Requirements: Node.js 20.19 or later and pnpm 10.
+Requirements: Node.js 22.19 or later (Wrangler needs it) and pnpm 10.
 
 ```sh
 pnpm install

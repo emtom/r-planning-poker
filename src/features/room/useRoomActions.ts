@@ -1,8 +1,8 @@
 import { useServices } from "@/app/services-context";
+import type { RoomAction } from "@/domain/commands";
 import type { Card } from "@/domain/decks";
 import type { ParticipantId, RoomId } from "@/domain/room";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
-import type { RoomAction } from "@/services/room-service";
 
 export interface RoomActions {
   /** Casts a vote. `null` takes the vote back. */

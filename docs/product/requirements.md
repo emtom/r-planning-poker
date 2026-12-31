@@ -117,7 +117,7 @@ FR-70 needs a server adapter. See [ADR 0002](../architecture/decisions/0002-fron
 | ID     | Requirement                                                                                 |
 | ------ | ------------------------------------------------------------------------------------------- |
 | NFR-30 | The app must not send requests to third parties. This includes fonts, analytics and CDNs.   |
-| NFR-31 | The app must store only the display name, the theme, the memberships and the rooms.         |
+| NFR-31 | The app must store only the display name, the theme, the memberships, the participant tokens and the rooms. |
 | NFR-32 | The app must treat all stored and URL data as untrusted. It must check the data before use. |
 | NFR-33 | The app must not render user input as HTML.                                                 |
 | NFR-34 | Room IDs are not secrets. The documents and the UI must not claim that a room is private.   |

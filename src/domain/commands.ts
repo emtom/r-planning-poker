@@ -10,6 +10,7 @@ import { DECKS, type Card, type DeckType } from "@/domain/decks";
 import {
   findParticipant,
   isHost,
+  MAX_PARTICIPANTS,
   type Participant,
   type ParticipantId,
   type Room,
@@ -28,16 +29,29 @@ export type RoomCommand =
       participantId: ParticipantId;
     };
 
-export type RoomRuleViolation =
-  | "already-joined"
-  | "not-a-participant"
-  | "not-a-voter"
-  | "not-host"
-  | "round-revealed"
-  | "round-not-revealed"
-  | "no-votes"
-  | "unknown-card"
-  | "cannot-remove-host";
+/** Commands a participant can send. Joining has its own flow. */
+export type RoomAction = Exclude<RoomCommand, { type: "join" }>;
+
+export const ROOM_RULE_VIOLATIONS = [
+  "already-joined",
+  "room-full",
+  "not-a-participant",
+  "not-a-voter",
+  "not-host",
+  "round-revealed",
+  "round-not-revealed",
+  "no-votes",
+  "unknown-card",
+  "cannot-remove-host",
+] as const;
+
+export type RoomRuleViolation = (typeof ROOM_RULE_VIOLATIONS)[number];
+
+export function isRoomRuleViolation(
+  value: unknown,
+): value is RoomRuleViolation {
+  return ROOM_RULE_VIOLATIONS.some((violation) => violation === value);
+}
 
 export class RoomRuleError extends Error {
   readonly violation: RoomRuleViolation;
@@ -96,6 +110,9 @@ function reduce(room: Room, command: RoomCommand): Room {
 function join(room: Room, participant: Participant): Room {
   if (findParticipant(room, participant.id)) {
     throw new RoomRuleError("already-joined");
+  }
+  if (room.participants.length >= MAX_PARTICIPANTS) {
+    throw new RoomRuleError("room-full");
   }
   return { ...room, participants: [...room.participants, participant] };
 }

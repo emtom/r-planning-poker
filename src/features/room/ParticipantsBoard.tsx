@@ -6,13 +6,13 @@ import {
   votersOf,
   type Participant,
   type ParticipantId,
-  type Room,
 } from "@/domain/room";
+import type { RoomView } from "@/domain/room-view";
 import { ParticipantSeat } from "@/features/room/ParticipantSeat";
 import { SpectatorList } from "@/features/room/SpectatorList";
 
 interface ParticipantsBoardProps {
-  room: Room;
+  room: RoomView;
   myId: ParticipantId;
   /** The round controls, placed in the middle of the table. */
   center: ReactNode;

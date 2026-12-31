@@ -1,15 +1,18 @@
 import { Avatar } from "@/components/ui/Avatar";
 import { CardFace } from "@/components/ui/CardFace";
 import { CrownIcon, XIcon } from "@/components/ui/icons";
-import type { Card } from "@/domain/decks";
 import type { Participant } from "@/domain/room";
+import type { VisibleVote } from "@/domain/room-view";
 import { cardLabel } from "@/features/room/card-label";
 import { cn } from "@/lib/cn";
 
 interface ParticipantSeatProps {
   participant: Participant;
-  /** The participant's vote, if any. */
-  vote: Card | undefined;
+  /**
+   * The participant's vote: `undefined` = not voted, `null` = voted with
+   * a hidden card.
+   */
+  vote: VisibleVote | undefined;
   revealed: boolean;
   isMe: boolean;
   isHost: boolean;
@@ -19,9 +22,12 @@ interface ParticipantSeatProps {
   onRemove?: (() => void) | undefined;
 }
 
-function voteStatus(vote: Card | undefined, revealed: boolean): string {
+function voteStatus(
+  vote: VisibleVote | undefined,
+  revealed: boolean,
+): string {
   if (vote === undefined) return "not voted";
-  return revealed ? `voted ${cardLabel(vote)}` : "voted";
+  return revealed && vote !== null ? `voted ${cardLabel(vote)}` : "voted";
 }
 
 /** One seat at the table: an avatar with the played card facing the table. */
@@ -36,14 +42,18 @@ export function ParticipantSeat({
 }: ParticipantSeatProps) {
   const hasVoted = vote !== undefined;
   // You always see your own card. Others stay hidden until the reveal.
-  const showValue = hasVoted && (revealed || isMe);
+  // The server does not send hidden cards (`null`) at all.
+  const shownCard =
+    vote !== undefined && vote !== null && (revealed || isMe)
+      ? vote
+      : undefined;
 
   const card = (
     <CardFace
       size="sm"
       empty={!hasVoted}
-      faceDown={hasVoted && !showValue}
-      value={showValue ? vote : undefined}
+      faceDown={hasVoted && shownCard === undefined}
+      value={shownCard}
       selected={hasVoted && isMe && !revealed}
     />
   );

@@ -1,8 +1,13 @@
 import { RoomRuleError, type RoomRuleViolation } from "@/domain/commands";
-import { RoomNotFoundError } from "@/services/room-service";
+import {
+  RoomBusyError,
+  RoomConnectionError,
+  RoomNotFoundError,
+} from "@/services/room-service";
 
 const RULE_MESSAGES: Record<RoomRuleViolation, string> = {
   "already-joined": "You are already in this room.",
+  "room-full": "This room is full.",
   "not-a-participant": "You are no longer in this room.",
   "not-a-voter": "Spectators cannot vote.",
   "not-host": "Only the host can do this.",
@@ -17,5 +22,11 @@ const RULE_MESSAGES: Record<RoomRuleViolation, string> = {
 export function describeError(error: unknown): string {
   if (error instanceof RoomRuleError) return RULE_MESSAGES[error.violation];
   if (error instanceof RoomNotFoundError) return "This room does not exist.";
+  if (error instanceof RoomBusyError) {
+    return "Many people joined this room just now. Try again in a minute.";
+  }
+  if (error instanceof RoomConnectionError) {
+    return "No connection to the server. Try again.";
+  }
   return "Something went wrong. Try again.";
 }

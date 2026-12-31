@@ -24,5 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars
+
 # Local agent settings
 .claude/settings.local.json

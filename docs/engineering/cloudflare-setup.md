@@ -20,7 +20,7 @@ A **Worker** is a small program that answers HTTP requests. A normal Worker keep
 
 A **Durable Object** solves this. Think of it as a very small private server for one thing, for example one room:
 
-- **It has a name.** Our code asks for the object named after the room ID, for example `sunny-otter-427`. Every request for that name, from anywhere in the world, reaches the same object.
+- **It has a name.** Our code asks for the object named after the room ID, for example `sunny-otter-k7m2q9`. Every request for that name, from anywhere in the world, reaches the same object.
 - **It has its own database.** Each object has a private SQLite database. Only that object can read or write it.
 - **It does one thing at a time.** The object handles events one after another. Two votes that arrive at the same time cannot overwrite each other.
 - **It holds the WebSocket connections.** All participants of a room connect to the room's object. When one person votes, the object sends the new room to all the others at once.
@@ -34,7 +34,7 @@ flowchart LR
   A["Alex's browser"] -- WebSocket --> W["Worker<br/>(routes requests)"]
   B["Sam's browser"] -- WebSocket --> W
   C["Kim's browser"] -- WebSocket --> W
-  W -- "room sunny-otter-427" --> O1["Durable Object<br/>sunny-otter-427<br/>+ its SQLite database"]
+  W -- "room sunny-otter-k7m2q9" --> O1["Durable Object<br/>sunny-otter-k7m2q9<br/>+ its SQLite database"]
   D["Other team"] -- WebSocket --> W
   W -- "room brave-panda-113" --> O2["Durable Object<br/>brave-panda-113<br/>+ its SQLite database"]
 ```

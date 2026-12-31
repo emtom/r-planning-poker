@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { ArrowRightIcon, SpinnerIcon } from "@/components/ui/icons";
 import { Surface } from "@/components/ui/Surface";
 import { DECKS } from "@/domain/decks";
-import type { Room } from "@/domain/room";
+import type { RoomView } from "@/domain/room-view";
 import { describeError } from "@/features/shared/error-messages";
 import { ParticipantFields } from "@/features/shared/ParticipantFields";
 import {
@@ -14,7 +14,7 @@ import {
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 
 interface JoinRoomPanelProps {
-  room: Room;
+  room: RoomView;
   wasRemoved: boolean;
   onJoin: (details: ParticipantDetails) => Promise<void>;
 }

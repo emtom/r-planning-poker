@@ -7,7 +7,7 @@
 import type { Brand } from "@/domain/brand";
 import type { Card, DeckType } from "@/domain/decks";
 
-/** A room's public, shareable identifier, for example "sunny-otter-42". */
+/** A room's public, shareable identifier, for example "sunny-otter-k7m2q9". */
 export type RoomId = Brand<string, "RoomId">;
 
 /** A participant's private identifier inside one room. */
@@ -49,21 +49,34 @@ export interface Room {
   updatedAt: Timestamp;
 }
 
+/** The most participants (voters and spectators) a room can have. */
+export const MAX_PARTICIPANTS = 30;
+
+/*
+ * The helpers below take only the fields they read. So they also work on
+ * a `RoomView` (see room-view.ts), which has the same people.
+ */
+
+type RoomPeople = Pick<Room, "participants">;
+
 export function findParticipant(
-  room: Room,
+  room: RoomPeople,
   participantId: ParticipantId,
 ): Participant | undefined {
   return room.participants.find(({ id }) => id === participantId);
 }
 
-export function isHost(room: Room, participantId: ParticipantId): boolean {
+export function isHost(
+  room: Pick<Room, "hostId">,
+  participantId: ParticipantId,
+): boolean {
   return room.hostId === participantId;
 }
 
-export function votersOf(room: Room): Participant[] {
+export function votersOf(room: RoomPeople): Participant[] {
   return room.participants.filter(({ role }) => role === "voter");
 }
 
-export function spectatorsOf(room: Room): Participant[] {
+export function spectatorsOf(room: RoomPeople): Participant[] {
   return room.participants.filter(({ role }) => role === "spectator");
 }

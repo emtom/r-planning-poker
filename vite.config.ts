@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from "node:url";
 
+import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -11,9 +12,13 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    // Builds the Worker in `worker/` from wrangler.jsonc. `vite dev` and
+    // `vite preview` run it in the local Workers runtime.
+    cloudflare(),
   ],
   resolve: {
-    // Keep in sync with `compilerOptions.paths` in tsconfig.app.json.
+    // Keep in sync with `compilerOptions.paths` in tsconfig.app.json and
+    // tsconfig.worker.json. The Worker build uses the same alias.
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },

@@ -1,5 +1,5 @@
 import { Surface } from "@/components/ui/Surface";
-import type { Room } from "@/domain/room";
+import type { RoomView } from "@/domain/room-view";
 import { summarizeRound } from "@/domain/summary";
 import { cardLabel } from "@/features/room/card-label";
 
@@ -8,7 +8,7 @@ const averageFormat = new Intl.NumberFormat(undefined, {
 });
 
 interface RoundSummaryProps {
-  room: Room;
+  room: RoomView;
 }
 
 /** Results of a revealed round: key figures and the vote distribution. */

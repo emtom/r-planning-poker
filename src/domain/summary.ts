@@ -2,7 +2,7 @@
  * Round results, computed from a revealed round.
  */
 import { DECKS, numericValue, type Card } from "@/domain/decks";
-import type { Room } from "@/domain/room";
+import type { RoomView } from "@/domain/room-view";
 
 export interface CardTally {
   card: Card;
@@ -19,9 +19,13 @@ export interface RoundSummary {
   consensus: boolean;
 }
 
-export function summarizeRound(room: Room): RoundSummary {
+/**
+ * Takes a `RoomView`, so the UI can pass what it has. After the reveal,
+ * a view has every card. Hidden votes (`null`) do not count.
+ */
+export function summarizeRound(room: RoomView): RoundSummary {
   const cards = Object.values(room.round.votes).filter(
-    (card): card is Card => card !== undefined,
+    (card): card is Card => typeof card === "string",
   );
 
   const distribution = DECKS[room.deckType].cards

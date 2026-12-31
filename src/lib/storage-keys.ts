@@ -10,4 +10,5 @@ export const STORAGE_KEYS = {
   displayName: "ppoker:display-name",
   roomPrefix: "ppoker:room:",
   membershipPrefix: "ppoker:membership:",
+  tokenPrefix: "ppoker:token:",
 } as const;

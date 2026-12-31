@@ -35,7 +35,7 @@ export function JoinRoomForm() {
       </h2>
       <TextField
         label="Room ID or link"
-        placeholder="e.g. sunny-otter-427"
+        placeholder="e.g. sunny-otter-k7m2q9"
         hint="Paste the ID or link a teammate shared with you."
         value={reference}
         onChange={(event) => {

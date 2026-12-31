@@ -11,12 +11,13 @@
  */
 import { applyCommand, createRoom } from "@/domain/commands";
 import type { Participant, ParticipantId, Room, RoomId } from "@/domain/room";
+import { generateRoomId } from "@/domain/room-id";
 import { readItem, writeItem } from "@/lib/safe-storage";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { decodeRoom, encodeRoom } from "@/services/local/room-codec";
-import { generateRoomId } from "@/services/room-id";
 import {
   RoomNotFoundError,
+  type ConnectionListener,
   type CreateRoomRequest,
   type JoinRoomRequest,
   type RoomAction,
@@ -100,6 +101,17 @@ export class LocalRoomService implements RoomService {
       if (this.#listeners.size === 0) {
         window.removeEventListener("storage", this.#handleStorageEvent);
       }
+    };
+  }
+
+  /** Local storage is always there, so the status is always `open`. */
+  watchConnection(_roomId: RoomId, listener: ConnectionListener): Unsubscribe {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) listener("open");
+    });
+    return () => {
+      active = false;
     };
   }
 

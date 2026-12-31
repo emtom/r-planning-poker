@@ -1,6 +1,9 @@
 import { PageShell } from "@/components/layout/PageShell";
 import { DECKS } from "@/domain/decks";
-import { isHost, type Participant, type Room } from "@/domain/room";
+import { isHost, type Participant } from "@/domain/room";
+// The component has the same name as the domain type.
+import type { RoomView as VisibleRoom } from "@/domain/room-view";
+import { ConnectionNotice } from "@/features/room/ConnectionNotice";
 import { ParticipantsBoard } from "@/features/room/ParticipantsBoard";
 import { RoomIdBadge } from "@/features/room/RoomIdBadge";
 import { RoundControls } from "@/features/room/RoundControls";
@@ -10,7 +13,7 @@ import { VotingDeck } from "@/features/room/VotingDeck";
 import { describeError } from "@/features/shared/error-messages";
 
 interface RoomViewProps {
-  room: Room;
+  room: VisibleRoom;
   me: Participant;
 }
 
@@ -29,6 +32,7 @@ export function RoomView({ room, me }: RoomViewProps) {
     >
       <h1 className="sr-only">Room {room.id}</h1>
       <div className="flex w-full flex-col items-center gap-10">
+        <ConnectionNotice roomId={room.id} />
         <ParticipantsBoard
           room={room}
           myId={me.id}
@@ -54,7 +58,8 @@ export function RoomView({ room, me }: RoomViewProps) {
         ) : me.role === "voter" ? (
           <VotingDeck
             cards={DECKS[room.deckType].cards}
-            selectedCard={room.round.votes[me.id]}
+            // The viewer always gets their own card, never `null`.
+            selectedCard={room.round.votes[me.id] ?? undefined}
             onSelect={actions.vote}
           />
         ) : (

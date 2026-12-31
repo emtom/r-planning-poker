@@ -28,3 +28,24 @@ export function removeItem(storage: Storage, key: string): void {
     // Nothing to clean up if storage is unavailable.
   }
 }
+
+/**
+ * Calls `listener` with the new value when another tab changes `key`.
+ * Writes in this tab fire no event. Returns a function that stops it.
+ */
+export function watchItem(
+  storage: Storage,
+  key: string,
+  listener: (value: string | null) => void,
+): () => void {
+  const handleStorage = (event: StorageEvent): void => {
+    // `event.key` is `null` when another tab clears the whole storage.
+    if (event.storageArea !== storage) return;
+    if (event.key !== null && event.key !== key) return;
+    listener(readItem(storage, key));
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+  };
+}

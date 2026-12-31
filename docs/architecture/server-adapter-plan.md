@@ -1,6 +1,6 @@
 # Server adapter plan
 
-- Status: Ready for implementation (see [implementation steps](#implementation-steps) for progress)
+- Status: In progress. Steps 1 to 4 have code, not verified yet (see [implementation steps](#implementation-steps) for progress)
 - Decision: [ADR 0009](decisions/0009-host-on-cloudflare-workers-with-durable-objects.md) (accepted)
 - Requirements: FR-05 (full), FR-70
 - Repository: <https://github.com/emtom/r-planning-poker>, branch `main`
@@ -141,6 +141,8 @@ Server to client:
 - **Origin check.** The Worker refuses a socket upgrade from another origin. This stops cross-site WebSocket hijacking.
 - **Input.** `src/protocol/parse.ts` checks every message with the domain parsers. The object refuses messages over 4 KB.
 - **Abuse.** Anyone can create rooms. The Free plan stops at its limits with no bill, and the retention alarm deletes old rooms.
+- **Join limit.** A room accepts 10 joins a minute at most. More joins get `rate-limited`. One client so cannot fill a room in a few seconds. The host can remove fake participants. The limit does not stop a slow attacker who has the link.
+- **Room ID space.** Room IDs have a 6-character random suffix (about 2.3 × 10^11 IDs). This makes a scan of all IDs too slow, and collisions rare.
 
 ## Hidden votes
 
@@ -214,7 +216,7 @@ Connection rules:
 - One socket for each room, shared by all subscribers. Close it when the last subscriber leaves.
 - Send `ping` every 30 seconds.
 - On a lost connection, reconnect with backoff: 1 s, 2 s, 4 s, up to 30 s, with jitter. Send `hello` again. The fresh snapshot replaces the old room.
-- On a lost connection, reject open requests with a new `RoomConnectionError` from the port. `getErrorMessage` in `src/features/shared/error-messages.ts` gets a message for it.
+- On a lost connection, reject open requests with a new `RoomConnectionError` from the port. `describeError` in `src/features/shared/error-messages.ts` gets a message for it.
 - Report the connection status (`connecting`, `open`, `reconnecting`) to the UI through a small port addition. The local adapter always reports `open`.
 
 Composition root:
@@ -299,10 +301,10 @@ Each step ends with `pnpm run check` and `pnpm run build`. Update the documents 
 
 | Step | Work                                                                                                                                                           | Done when                                                                         | Status      |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
-| 1    | Tooling: dependencies, `wrangler.jsonc`, Vite plugin, TypeScript, ESLint, scripts. A `GET /api/health` route.                                                  | `pnpm dev` serves the SPA and `/api/health`. A reload on `/room/x` loads the SPA. | Not started |
-| 2    | Shared code: `parseRoom`, `RoomView` and `viewRoomFor`, `room-full` rule, `src/protocol`. Port changes (`RoomView`, `RoomConnectionError`, connection status). | The local adapter works as before.                                                | Not started |
-| 3    | Worker entry and `RoomObject`: storage, create, hello, join, command, broadcast, alarm.                                                                        | The socket answers as the protocol says (try it from the browser console).        | Not started |
-| 4    | Remote adapter, token store, composition root switch, "Reconnecting…" status.                                                                                  | Two browsers on `pnpm dev` see the same room live.                                | Not started |
+| 1    | Tooling: dependencies, `wrangler.jsonc`, Vite plugin, TypeScript, ESLint, scripts. A `GET /api/health` route.                                                  | `pnpm dev` serves the SPA and `/api/health`. A reload on `/room/x` loads the SPA. | Code written, not verified |
+| 2    | Shared code: `parseRoom`, `RoomView` and `viewRoomFor`, `room-full` rule, `src/protocol`. Port changes (`RoomView`, `RoomConnectionError`, connection status). | The local adapter works as before.                                                | Code written, not verified |
+| 3    | Worker entry and `RoomObject`: storage, create, hello, join, command, broadcast, alarm.                                                                        | The socket answers as the protocol says (try it from the browser console).        | Code written, not verified |
+| 4    | Remote adapter, token store, composition root switch, "Reconnecting…" status.                                                                                  | Two browsers on `pnpm dev` see the same room live.                                | Code written, not verified |
 | 5    | Deployment: first `wrangler login` and `pnpm run deploy` by hand, then the two workflows. Needs the owner steps.                                               | The `workers.dev` URL works on two devices. A push to `main` deploys.             | Not started |
 | 6    | Documents: see below.                                                                                                                                          | The documents describe the built system.                                          | Not started |
 
@@ -353,7 +355,22 @@ The project has no unit tests yet. Check these by hand on the deployed app:
 
 Write here each place where the built system differs from this plan, with the reason. Leave the list empty if there are none.
 
-- None yet.
+- **Node.js 22.19.** Wrangler 4.177 needs Node.js 22.19 or later. `.nvmrc` and `engines` changed from 20.19.0 to 22.19.0.
+- **One branch.** Steps 1 to 4 are on one branch, `feat/server-adapter`, at the owner's request.
+- **Generated Worker types.** `pnpm run cf-typegen` writes `worker/worker-configuration.d.ts`. Run it after each change to `wrangler.jsonc`. `tsconfig.worker.json` includes it. Prettier and ESLint ignore it.
+- **`generateRoomId` moved** from `src/services/room-id.ts` to `src/domain/room-id.ts`. The Worker can import only `src/domain` and `src/protocol`.
+- **`RoomAction` moved** from the port to `src/domain/commands.ts`, so `src/protocol` can use it. The port re-exports it.
+- **Tables on create.** The room object creates its tables in `create()`, not in the constructor. So a visit to a room that does not exist writes nothing (not even empty tables).
+- **Port method name.** The connection status method is `watchConnection(roomId, listener)`.
+- **Dead links.** The remote adapter also drops the socket when no message (not even `pong`) comes for two ping intervals, or when the browser fires `offline`. On `online`, it reconnects at once, without the backoff.
+- **`POST /api/rooms`** needs `Content-Type: application/json`. This forces a CORS preflight for requests from other sites.
+- **`POST /api/rooms` length.** The Worker refuses a body with no valid `Content-Length` before it reads it. So a chunked upload cannot fill the memory.
+- **Room ID format.** The suffix is 6 characters from `23456789abcdefghjkmnpqrstuvwxyz`, not 3 digits. 230 400 IDs were too few for one shared server.
+- **Join limit.** 10 joins a minute for each room, with a new `{ type: "error", requestId, code: "rate-limited" }` answer. The port has a new `RoomBusyError` for it. The count is in memory, so it starts again when the object sleeps.
+- **Server errors.** If the object fails on a message, it answers `{ type: "error", requestId, code: "server-error" }`. The writes of each change are in one `transactionSync`, so a failed change writes nothing.
+- **Request timeout.** The remote adapter rejects a request with `RoomConnectionError` if no reply comes in 10 seconds.
+- **`token-revoked` message.** The object sends `{ type: "token-revoked" }` when a `hello` token is not valid, and to the sockets of a removed participant. The client then deletes the token if it is still the stored one. On `missing`, the client deletes the token and the membership.
+- **Tabs.** Memberships and tokens are in `localStorage`, so the tabs of one browser share them. When another tab changes the token, a tab sends `hello` again. The room page follows membership changes from other tabs. So a join in one tab makes the other tabs members too, and no tab joins twice.
 
 ## References
 

@@ -7,7 +7,12 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist", "coverage"]),
+  globalIgnores([
+    "dist",
+    "coverage",
+    ".wrangler",
+    "worker/worker-configuration.d.ts",
+  ]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
@@ -50,6 +55,12 @@ export default defineConfig([
       eqeqeq: ["error", "always"],
       "no-console": ["error", { allow: ["warn", "error"] }],
     },
+  },
+  {
+    // The Worker runs in workerd, not in a browser. Type-aware rules use
+    // tsconfig.worker.json through the project service.
+    files: ["worker/**/*.ts"],
+    languageOptions: { globals: globals.serviceworker },
   },
   {
     files: ["*.{js,ts}"],

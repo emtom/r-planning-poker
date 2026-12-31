@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/Button";
 import { EyeIcon, RefreshIcon } from "@/components/ui/icons";
-import type { Room } from "@/domain/room";
 import { findParticipant, votersOf } from "@/domain/room";
+import type { RoomView } from "@/domain/room-view";
 
 interface RoundControlsProps {
-  room: Room;
+  room: RoomView;
   isHost: boolean;
   onReveal: () => void;
   onStartNewRound: () => void;

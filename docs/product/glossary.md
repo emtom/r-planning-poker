@@ -5,7 +5,7 @@ Each term has one meaning. Code, UI text and documents use these terms. The code
 | Term                                 | Meaning                                                                                       |
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
 | Room (`Room`)                        | A shared space for one team's estimation. Identified by a room ID.                            |
-| Room ID (`RoomId`)                   | The public, human-readable name of a room, for example `sunny-otter-427`. It is not a secret. |
+| Room ID (`RoomId`)                   | The public, human-readable name of a room, for example `sunny-otter-k7m2q9`. Not a secret.    |
 | Invite link                          | The URL of a room. Anyone with the link can join.                                             |
 | Participant (`Participant`)          | A person in a room. Has a display name and a role.                                            |
 | Display name                         | The name a participant enters. 1 to 30 characters.                                            |
